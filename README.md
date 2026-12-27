@@ -1,141 +1,89 @@
-# 🧰 toolbox
+# ToolBox v2.0 — Linux & Network Operations Toolkit
 
-A personal collection of small, single-purpose shell and Python scripts —
-network reconnaissance, security testing on my own systems, sysadmin
-utilities, and a few odds and ends. Most scripts started as quick one-offs;
-this repo organizes them, strips out anything sensitive, and documents
-what each one actually does.
+[![CI](https://github.com/SorooshGholami/toolbox/actions/workflows/ci.yml/badge.svg)](https://github.com/SorooshGholami/toolbox/actions/workflows/ci.yml)
+![Bash](https://img.shields.io/badge/Bash-5.x-4EAA25?logo=gnubash&logoColor=white)
+![Python 3.10–3.13](https://img.shields.io/badge/Python-3.10--3.13-3776AB?logo=python&logoColor=white)
+![Zero pip deps](https://img.shields.io/badge/Python%20Deps-stdlib%20only-0EA5E9)
+![License: All Rights Reserved](https://img.shields.io/badge/License-All%20Rights%20Reserved-slate)
 
-## ⚠️ Responsible use
+A curated, hardened collection of **14 standalone Bash and Python 3.10+ CLI utilities** for network diagnostics, reconnaissance, encrypted file transfer, IMAP header auditing, and offline/online licensing checks.
 
-Several scripts in `recon/`, `access-pivoting/`, and `web-testing/` are
-network reconnaissance / security-testing tools (DNS snooping, LDAP/NFS
-enumeration, proxy chaining, parameter fuzzing, login-form automation).
-**Only run these against systems you own or have explicit written
-authorization to test.** Using them against systems you don't control may
-violate the Computer Fraud and Abuse Act (US), the Computer Misuse Act
-(UK), or equivalent laws elsewhere. This repo is published for
-educational/personal-reference purposes; you are responsible for how you
-use it.
+Every Python tool uses **Python's standard library only** (zero `pip` dependencies), and every Bash script enforces `set -euo pipefail`, strict input validation, `--help` flags, and clean `shellcheck` compliance.
 
-## 📁 Structure
+> **Authorized use only:** Network reconnaissance and auditing tools (`network-recon/`, `access-transfer/`) are intended strictly for infrastructure you own or have explicit written permission to test.
 
-```
+---
+
+## Structure
+
+```text
 toolbox/
-├── recon/              # OSINT / network reconnaissance
-├── access-pivoting/     # Proxies, port-knocking, encrypted transfer
-├── web-testing/         # Web app / login-form testing
-├── system-security/      # Local system checks & hardware-lock utilities
-├── licensing/            # Offline/online time-lock license checks
-├── terminal/             # Terminal color helpers
-├── file-utils/           # Batch file/annotation utilities
-├── network-utils/        # Basic connectivity checks
-└── audio-over-ssh/       # Stream audio between machines over SSH
+├── network-recon/       # DNS, CIDR PTR scan, HTTPS IP geo, LDAP, NFS, public IPv4, WHOIS
+├── access-transfer/     # TCP port-knocking, AES-256 SCP transfer, DNS-leak-free SOCKS5 probe
+├── mail-audit/          # Read-only IMAP SSL header & SPF/DKIM/DMARC/Received inspector
+├── licensing-hw/        # DMI hardware UUID lock, encrypted offline time-lock, HTTPS time check
+├── tests/               # Offline pytest / unittest suite covering Python & Bash tools
+└── .github/workflows/   # CI across Python 3.10–3.13 (shellcheck, bash -n, ruff, pytest)
 ```
 
-## 📜 Scripts
+---
 
-### recon/ — reconnaissance & OSINT
-| Script | Description | Requires |
+## Tool Inventory
+
+### `network-recon/` — Network Diagnostics & Reconnaissance
+| Script | Purpose | Dependencies |
 |---|---|---|
-| `ip_geolocation.sh` | Geolocates an IPv4 address via ipwhois.app | `curl`, `jq` |
-| `ip_range_reverse_lookup.py` | Reverse DNS (PTR) lookup for every IP in a CIDR range | `netaddr` |
-| `whois_domain.sh` | WHOIS lookup on a domain | `whois` |
-| `what_is_my_public_ipv4.sh` | Prints your public IPv4 | `curl` |
-| `linkextractor.sh` | Lists all links on a webpage | `lynx` |
-| `mail_extractor.py` | Crawls a site (following internal links) and collects email addresses | `requests`, `beautifulsoup4`, `html5lib` |
-| `mail_extractor.sh` | Same idea, single-page version via `lynx` + `grep` | `lynx`, `curl` |
-| `mail_header_parser.py` | Connects to an IMAP inbox and dumps message headers/payloads | `imaplib` (stdlib) |
-| `dns_cache_snooping.sh` | Checks whether a DNS record is cached on a resolver | `dig` |
-| `nfs_rpc_scan.sh` | Detects NFS via RPC and lists exports | `rpcinfo`, `showmount` |
-| `ldap_enum.sh` | Queries an LDAP server / extracts a specific attribute | `ldapsearch` |
+| [`ip_range_reverse_lookup.py`](network-recon/ip_range_reverse_lookup.py) | Concurrent IPv4/IPv6 CIDR reverse-DNS (`PTR`) scanner with `--only-found`, `--workers`, and `table`/`json`/`csv` output | Python 3.10+ stdlib |
+| [`dns_cache_snooping.sh`](network-recon/dns_cache_snooping.sh) | Non-recursive (`+norecurse`) resolver cache probe with recursive TTL comparison | `dig` |
+| [`ip_geolocation.sh`](network-recon/ip_geolocation.sh) | Strict IPv4 validation (`0–255`) + HTTPS geolocation & ASN lookup (`ipwhois.app`) | `curl` (`jq` optional) |
+| [`ldap_enum.sh`](network-recon/ldap_enum.sh) | StartTLS LDAP query & LDIF attribute extractor using `-y <(...)` (no password in `ps`) | `ldapsearch` |
+| [`nfs_rpc_scan.sh`](network-recon/nfs_rpc_scan.sh) | RPC portmapper NFS service detection and export enumeration | `rpcinfo`, `showmount` |
+| [`public_ipv4.sh`](network-recon/public_ipv4.sh) | Multi-endpoint HTTPS public IPv4 detection with strict response validation | `curl` |
+| [`whois_domain.sh`](network-recon/whois_domain.sh) | Domain WHOIS lookup with automatic URL scheme/path/port stripping | `whois` |
 
-### access-pivoting/ — proxies, knocking, transfer
-| Script | Description | Requires |
+### `access-transfer/` — Secure Access & Encrypted Transfer
+| Script | Purpose | Dependencies |
 |---|---|---|
-| `proxy.sh` | Pulls live HTTPS proxies and curls a target through each | `curl` |
-| `proxy_chain.sh` | Pulls SOCKS5 proxies into `proxychains4.conf`, restarts Tor | `proxychains4`, root |
-| `test_socks5.sh` | Tests a single SOCKS5 proxy against a target URL | `curl` |
-| `knock_client.sh` | Sends a TCP port-knock sequence, then opens SSH | `nmap`, `ssh` |
-| `secure_copy.sh` | AES-256-encrypts a file and `scp`s it to a remote host | `openssl`, `scp` |
+| [`knock_client.sh`](access-transfer/knock_client.sh) | Array-safe TCP port-knock sequence (`--dry-run`, custom ports/delay) followed by SSH | `nmap`, `ssh` |
+| [`secure_copy.sh`](access-transfer/secure_copy.sh) | AES-256-CBC (`-pbkdf2 -iter 100000`) encrypted `scp` transfer with `mktemp` + `trap` cleanup | `openssl`, `scp` |
+| [`test_socks5.sh`](access-transfer/test_socks5.sh) | DNS-leak-free SOCKS5 connectivity probe (`--socks5-hostname`) with status & latency metrics | `curl` |
 
-### web-testing/
-| Script | Description | Requires |
+### `mail-audit/` — Email Forensics & Routing Audit
+| Script | Purpose | Dependencies |
 |---|---|---|
-| `param_fuzzer.sh` | Sends a payload list as URL parameters against a page | `curl` |
-| `login_form_test.py` | Automates submitting a login form | `mechanize` |
-| `url_fetch.py` | Fetches a URL, prints status code + body | stdlib only |
+| [`mail_header_parser.py`](mail-audit/mail_header_parser.py) | Read-only IMAP SSL header & authentication inspector (`SPF`/`DKIM`/`DMARC`, `Received` hops, `--limit`, `--json`) | Python 3.10+ stdlib |
 
-### system-security/
-| Script | Description |
-|---|---|
-| `check_user.sh` | Shows current UID/username and root status |
-| `get_hardware_id.sh` | Compares this machine's DMI UUID against an expected value |
-| `log_cleanup.sh` | Truncates `/var/log/messages` (for your own systems — see warning in file) |
-
-### licensing/
-| Script | Description |
-|---|---|
-| `offline_time_license.sh` | Encrypted local timestamp + expiry date, detects clock rollback |
-| `online_auto_time.sh` | Checks expiry against a remote HTTP time source |
-
-### terminal/
-| Script | Description |
-|---|---|
-| `color.py` | ANSI color constants for Python scripts |
-| `color.sh` | Prints a sample line in every standard terminal color |
-
-### file-utils/
-| Script | Description |
-|---|---|
-| `batch_update_xml_paths.py` | Rewrites `<filename>`/`<path>` tags across a folder of annotation XMLs |
-| `batch_copy_files.py` | Copies a template file into destination names matching a folder of images |
-
-### network-utils/
-| Script | Description |
-|---|---|
-| `ping.sh` | Pings a host once, reports reachability |
-
-### audio-over-ssh/
-| Script | Description | Requires |
+### `licensing-hw/` — Hardware & Time-Lock Checks
+| Script | Purpose | Dependencies |
 |---|---|---|
-| `stream_mic_to_remote.sh` | Streams local mic → remote speakers over SSH | `arecord`, `aplay`, `ssh` |
-| `stream_remote_mic_to_local.sh` | Streams remote mic → local speakers over SSH | `arecord`, `aplay`, `ssh` |
-| `play_white_noise.sh` | Plays white noise via `/dev/urandom` | `aplay` |
+| [`get_hardware_id.sh`](licensing-hw/get_hardware_id.sh) | Case-insensitive DMI `product_uuid` verification (`--show`, `-e`, `GIVEN_UUID`) | Linux DMI sysfs |
+| [`offline_time_license.sh`](licensing-hw/offline_time_license.sh) | AES-256-CBC encrypted state file detecting expiry & clock rollback (`-pass env:`, zero plaintext on disk, `--once`) | `openssl`, GNU `date` |
+| [`online_auto_time.sh`](licensing-hw/online_auto_time.sh) | Verifies expiry against remote HTTPS `Date:` headers across fallback endpoints | `curl`, GNU `date` |
 
-## 🧹 What changed from the original versions
+---
 
-This repo is a cleaned-up version of scripts that were previously local-only.
-Changes made before publishing:
+## What Changed in v2.0
 
-- **Removed hardcoded credentials**: `mail_header_parser.py` (Gmail login),
-  `ldap_enum.sh` (LDAP bind password), `login_form_test.py` (test login).
-  All now read from environment variables or interactive/hidden prompts.
-- **Removed hardcoded personal paths & local IPs**: `batch_update_xml_paths.py`,
-  `batch_copy_files.py` (previously had a personal absolute path baked in),
-  `secure_copy.sh`, `stream_mic_to_remote.sh`, `stream_remote_mic_to_local.sh`
-  (previously had a hardcoded home-lab IP). All now take arguments.
-- **Fixed a real crawl bug** in `mail_extractor.py` — the link-extraction
-  logic was outside the `while` loop due to indentation, so it only ever
-  processed the last URL instead of the whole crawl queue.
-- **Fixed date-comparison bugs** in `offline_time_license.sh` and
-  `online_auto_time.sh` — the originals compared human-readable date
-  strings with bash's `<`/`>`, which is not chronologically correct.
-  Both now compare Unix epoch integers.
-- **Fixed a busy-loop** in `offline_time_license.sh` (no `sleep`, pegged a
-  CPU core at 100%).
-- **Corrected mislabeled ANSI color codes** in `color.py` (e.g. the
-  variable named `cyan` pointed at code 93, which is actually yellow).
-- **Renamed a few files** for accuracy — `sql_injection.py` was form-login
-  automation (not SQLi), `sql_injection2.py` was a generic URL fetcher.
-  See table above for current names.
+- **Curated & hardened scope:** Removed 17 trivial one-liners, obsolete dependencies (`mechanize`, `netaddr`, `lynx`), dataset one-offs, and unsafe scripts (`log_cleanup.sh`, public-proxy append loops) to keep only daily-use systems & network tools.
+- **Closed real security leaks:**
+  - `ldap_enum.sh`: replaced `-w "$LDAP_PASS"` with `-y <(printf '%s' "$LDAP_PASS")` so bind passwords never appear in `ps`.
+  - `offline_time_license.sh`: replaced `-k "$LICENSE_KEY"` with `-pass env:LICENSE_KEY`, eliminated plaintext temp files via pipes, and preserved encrypted state across restarts so clock-rollback checks actually persist.
+  - `test_socks5.sh`: switched from `--socks5` to `--socks5-hostname` to prevent local DNS leaks, and switched default target to HTTPS.
+  - `ip_geolocation.sh` & `public_ipv4.sh`: switched to HTTPS with strict `0–255` IPv4 octet validation.
+- **Zero-dependency Python & proper CLIs:** Rewrote `ip_range_reverse_lookup.py` on stdlib `ipaddress` and upgraded `mail_header_parser.py` with read-only IMAP selection, `--limit`, MIME decoding, and `--json` output. All 14 scripts support `--help` and non-interactive flags.
+- **Automated Verification:** Added `tests/` (`unittest` / `pytest`) and GitHub Actions CI running `shellcheck`, `bash -n`, `ruff`, and `pytest` on Python 3.10–3.13.
 
-## Requirements
+---
 
-Most Python scripts need packages from `pip`. There's no single shared
-`requirements.txt` since each script is standalone; check the docstring
-at the top of each `.py` file for what it needs.
+## Testing & Verification
+
+```bash
+shellcheck network-recon/*.sh access-transfer/*.sh licensing-hw/*.sh
+python3 -m unittest discover -s tests -v
+```
+
+---
 
 ## License
 
-see `LICENSE`.
+**Proprietary — All Rights Reserved** (public source-available preview). Copyright © 2026 Soroosh Gholami. See [LICENSE](LICENSE).
