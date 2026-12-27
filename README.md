@@ -12,6 +12,8 @@ Every Python tool uses **Python's standard library only** (zero `pip` dependenci
 
 > **Authorized use only:** Network reconnaissance and auditing tools (`network-recon/`, `access-transfer/`) are intended strictly for infrastructure you own or have explicit written permission to test.
 
+![ToolBox v2.0 — Linux & NetOps CLI Kit](docs/preview-overview.png)
+
 ---
 
 ## Structure
